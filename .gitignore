@@ -1,0 +1,33 @@
+﻿# Angular and Node.js
+node_modules/
+.angular/
+dist/
+
+# Java and Maven
+target/
+*.class
+*.jar
+
+# Local databases
+backend/data/
+*.mv.db
+*.trace.db
+
+# Qdrant storage
+qdrant_storage/
+storage/
+
+# Uploaded documents
+uploads/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log

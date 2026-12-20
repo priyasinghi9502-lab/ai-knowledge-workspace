@@ -1,0 +1,109 @@
+<header>
+    <div class="brand">◈ Knowledge Workspace <small>ENTERPRISE AI</small></div><span>{{health()?.status==='UP'?'●
+        Backend online':'Backend not verified'}}</span><button (click)="navigate('Account')">{{user()?.name || 'Sign
+        in'}}</button>
+</header>
+<div class="layout">
+    <aside>
+        <p>WORKSPACE</p>@for(p of ['Workspaces','Documents','Chat','Search','Admin','Account'];track p){<button
+            [class.active]="page()===p" (click)="navigate(p)" [disabled]="busy()">{{p}}</button>}<p>DATA SOURCE</p>
+        <select [ngModel]="selected" (ngModelChange)="select($event)" [disabled]="busy()">
+            <option value="ALL">All workspaces</option>@for(w of workspaces();track w.id){<option [value]="w.id">
+                {{w.name}}</option>}
+        </select>
+    </aside>
+    <main>
+        <h1>{{page()}}</h1>@if(busy()){<p role="status" class="info">Working…</p>}@if(error()){<p role="alert"
+            class="error">{{error()}}</p>}@if(notice()){<p class="info">{{notice()}}</p>}
+        @switch(page()){
+        @case('Workspaces'){<p class="muted">Organize documents into knowledge collections.</p>
+        <div class="cards">
+            <article><small>WORKSPACES</small>
+                <h2>{{workspaces().length}}</h2>
+            </article>
+            <article><small>DOCUMENTS IN SELECTION</small>
+                <h2>{{docs().length}}</h2>
+            </article>
+        </div>
+        <article>
+            <h2>{{editing?'Edit':'Create'}} workspace</h2>
+            <form (ngSubmit)="save()"><input name="name" [(ngModel)]="name" placeholder="Workspace name" required><input
+                    name="department" [(ngModel)]="department" placeholder="Department"><input name="tags"
+                    [(ngModel)]="tags" placeholder="Tags, comma separated"><textarea name="description"
+                    [(ngModel)]="description" placeholder="Description"></textarea><button class="primary"
+                    [disabled]="busy()||!name.trim()">Save workspace</button><button type="button"
+                    (click)="reset()">Clear</button></form>
+        </article>
+        <div class="cards">@for(w of workspaces();track w.id){<article>
+                <h2>{{w.name}}</h2>
+                <p>{{w.description}}</p>
+                <p class="muted">{{w.department}} · {{w.documentCount}} documents · {{w.totalChunksCount}} chunks</p>
+                <p>{{(w.tags||[]).join(' · ')}}</p><button (click)="select(w.id);page.set('Documents')"
+                    [disabled]="busy()">Open</button><button (click)="edit(w)">Edit</button><button
+                    (click)="remove('workspace',w.id)" [disabled]="busy()">Delete</button>
+            </article>}@empty{<p>No workspaces yet. Create one above.</p>}</div>}
+        @case('Documents'){<article>
+            <h2>Upload documents</h2>
+            <p>Select a specific workspace in the sidebar. Maximum 20 MB per file.</p><input #picker type="file"
+                multiple (change)="pick($event)"><button class="primary" (click)="upload(picker)"
+                [disabled]="busy()||selected==='ALL'||!files.length">Upload</button>
+        </article>@for(d of docs();track d.id){<article>
+            <h2>{{d.title}}</h2>
+            <p>{{d.fileType}} · {{d.status}} · {{d.chunkCount}} chunks</p><button (click)="summarize(d.id)"
+                [disabled]="busy()">Summarize</button><button (click)="remove('document',d.id)"
+                [disabled]="busy()">Delete</button>
+            <details>
+                <summary>Extracted text</summary>
+                <pre>{{d.extractedText}}</pre>
+            </details>
+        </article>}@empty{<p>No documents in this selection.</p>}@if(summary()){<article>
+            <h2>Document summary</h2>
+            <p class="answer">{{summary()}}</p><button (click)="summary.set('')">Close</button>
+        </article>}}
+        @case('Chat'){<p class="muted">Ask questions grounded in uploaded documents. Each request is independent.</p>
+        <button (click)="suggest()" [disabled]="busy()">Suggest questions</button>@for(s of suggestions();track
+        $index){<button (click)="query=s">{{s}}</button>}@for(m of conversation();track $index){<article>
+            <strong>You</strong>
+            <p>{{m.question}}</p><strong>Workspace assistant</strong>
+            <p class="answer">{{m.answer}}</p><small>{{m.matchedChunkCount}} matching chunks</small>@for(c of
+            m.citations;track $index){<details>
+                <summary>{{c.documentTitle}} · {{c.relevanceScore | number:'1.0-1'}} score</summary>
+                <p class="answer">{{c.snippet}}</p>
+            </details>}
+        </article>}<form (ngSubmit)="ask()"><textarea name="query" [(ngModel)]="query"
+                placeholder="Ask about your documents" required></textarea><label>Retrieved chunks <input type="number"
+                    name="topK" [(ngModel)]="topK" min="1" max="20"></label><button class="primary"
+                [disabled]="busy()||!query.trim()">Ask</button></form>}
+        @case('Search'){<form (ngSubmit)="find()"><input name="search" [(ngModel)]="search"
+                placeholder="Search your knowledge base" required><input name="format" [(ngModel)]="format"
+                placeholder="Optional format (PDF, TXT…)"><button class="primary"
+                [disabled]="busy()||!search.trim()">Search</button></form>@for(r of results();track r.chunkId){<article>
+            <h2>{{r.documentTitle}}</h2>
+            <p class="muted">{{r.workspaceName}} · {{r.fileType}} · {{r.similarityScore | number:'1.0-1'}} score</p>
+            <p class="answer">{{r.chunkText}}</p>
+        </article>}@empty{<p>No results to display.</p>}}
+        @case('Admin'){<button (click)="navigate('Admin')" [disabled]="busy()">Refresh</button>
+        <div class="cards">@for(m of (stats()?.metrics || {}) | keyvalue;track m.key){<article><small>{{m.key}}</small>
+                <h2>{{m.value}}</h2>
+            </article>}</div>
+        <article>
+            <h2>Service configuration</h2>@for(s of (health()?.services || {}) | keyvalue;track s.key){<p>{{s.key}}:
+                {{s.value}}</p>}
+        </article>
+        <article>
+            <h2>Users</h2>@for(u of stats()?.users || [];track u.id){<p>{{u.name}} · {{u.email}} · {{u.role}}</p>}
+        </article>}
+        @case('Account'){<article>@if(user()){<h2>{{user().name}}</h2>
+            <p>{{user().email}} · {{user().role}}</p><button (click)="logout()">Sign out</button>}@else{<h2>
+                {{register?'Create account':'Sign in'}}</h2>
+            <form (ngSubmit)="auth()">@if(register){<input name="fullName" [(ngModel)]="fullName"
+                    placeholder="Full name" required>}<input type="email" name="email" [(ngModel)]="email"
+                    placeholder="Email" required><input type="password" name="password" [(ngModel)]="password"
+                    placeholder="Password" required minlength="8"><button class="primary"
+                    [disabled]="busy()">{{register?'Register':'Sign in'}}</button><button type="button"
+                    (click)="register=!register">{{register?'Existing account':'Create account'}}</button></form>}<p
+                class="muted">Local backend permits anonymous access by default.</p>
+        </article>}}
+        
+    </main>
+</div>
